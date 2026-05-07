@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Кем тебе быть?</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { min-height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, Arial, sans-serif;
+    background: #fafafa;
+    background-image:
+      radial-gradient(at 15% 10%, rgba(255, 0, 153, 0.10) 0%, transparent 45%),
+      radial-gradient(at 85% 20%, rgba(0, 200, 255, 0.10) 0%, transparent 45%),
+      radial-gradient(at 50% 90%, rgba(255, 200, 0, 0.10) 0%, transparent 50%),
+      radial-gradient(at 20% 80%, rgba(120, 0, 255, 0.08) 0%, transparent 50%);
+    background-attachment: fixed;
+    color: #111;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .app { max-width: 720px; margin: 0 auto; padding: 24px 18px 60px; }
+
+  /* Прогресс */
+  .progress-wrap { margin-bottom: 24px; display: none; }
+  .progress-wrap.show { display: block; }
+  .progress-info { display: flex; justify-content: space-between; font-size: 13px; color: #666; margin-bottom: 8px; font-weight: 500; }
+  .progress-bar { height: 8px; background: rgba(0,0,0,0.06); border-radius: 100px; overflow: hidden; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, #ff0099, #ffaa00, #00aadd); border-radius: 100px; width: 0%; transition: width 0.5s ease; }
+
+  /* Экраны */
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  /* Старт */
+  .hero-emoji { font-size: 80px; text-align: center; margin-bottom: 12px; line-height: 1; }
+  h1 {
+    font-size: 40px; font-weight: 900; text-align: center; line-height: 1.05; margin-bottom: 12px;
+    background: linear-gradient(135deg, #ff0099 0%, #ff6600 50%, #00aadd 100%);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: #ff0099;
+  }
+  .subtitle { text-align: center; color: #555; font-size: 16px; line-height: 1.5; margin-bottom: 28px; font-weight: 500; }
+  .meta-pills { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 28px; }
+  .pill { background: #fff; border: 1px solid rgba(0,0,0,0.1); box-shadow: 0 2px 8px rgba(0,0,0,0.04); padding: 8px 14px; border-radius: 100px; font-size: 13px; font-weight: 600; color: #333; }
+
+  /* Кнопки */
+  .btn { display: block; width: 100%; padding: 16px 24px; border: none; border-radius: 16px; font-size: 16px; font-weight: 700; cursor: pointer; font-family: inherit; text-align: center; }
+  .btn-primary { background: linear-gradient(135deg, #ff0099, #7700ff); color: #fff; box-shadow: 0 6px 20px rgba(255,0,153,0.3); }
+  .btn-primary:hover { opacity: 0.92; }
+  .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-secondary { background: #fff; color: #333; border: 1px solid rgba(0,0,0,0.1); }
+  .btn-secondary:hover { background: #f5f5f5; }
+
+  /* Вопросы */
+  .question-num { font-size: 12px; color: #888; font-weight: 700; margin-bottom: 10px; letter-spacing: 1px; text-transform: uppercase; }
+  .question { font-size: 26px; font-weight: 800; line-height: 1.2; margin-bottom: 22px; color: #111; }
+  .option { display: block; width: 100%; background: #fff; border: 2px solid rgba(0,0,0,0.08); border-radius: 14px; padding: 14px 16px; cursor: pointer; text-align: left; color: #222; font-size: 15px; font-weight: 600; font-family: inherit; margin-bottom: 9px; transition: border-color 0.15s, background 0.15s; box-shadow: 0 1px 3px rgba(0,0,0,0.03); }
+  .option:hover { border-color: #ff0099; background: #fff5fa; }
+  .option.selected { border-color: #ff0099; background: linear-gradient(135deg, rgba(255,0,153,0.08), rgba(0,170,221,0.06)); box-shadow: 0 0 0 3px rgba(255,0,153,0.15); }
+  .option .emoji { display: inline-block; font-size: 20px; margin-right: 10px; vertical-align: middle; }
+  .option .txt { vertical-align: middle; }
+
+  .nav-buttons { display: flex; gap: 10px; margin-top: 20px; }
+  .nav-buttons .btn-back { width: 52px; flex-shrink: 0; padding: 16px 0; background: #fff; color: #333; border: 1px solid rgba(0,0,0,0.1); font-size: 20px; }
+  .nav-buttons .btn-next { flex: 1; }
+
+  /* Результат */
+  .result-emoji { font-size: 70px; text-align: center; margin-bottom: 10px; line-height: 1; }
+  .result-title { text-align: center; font-size: 12px; color: #888; margin-bottom: 6px; letter-spacing: 1.5px; text-transform: uppercase; font-weight: 700; }
+  .result-name {
+    text-align: center; font-size: 30px; font-weight: 900; line-height: 1.1; margin-bottom: 10px;
+    background: linear-gradient(135deg, #ff0099, #ff6600, #00aadd);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: #ff0099;
+  }
+  .result-desc { text-align: center; color: #555; font-size: 15px; line-height: 1.5; margin-bottom: 24px; }
+
+  .section-header { font-size: 17px; font-weight: 800; margin: 24px 0 12px; color: #111; }
+  .badge { display: inline-block; font-size: 11px; padding: 3px 9px; background: rgba(255,0,153,0.1); color: #c4006e; border-radius: 100px; font-weight: 700; margin-left: 6px; }
+
+  /* Метрики */
+  .metric { background: #fff; border: 1px solid rgba(0,0,0,0.08); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.03); }
+  .metric-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 7px; }
+  .metric-name { font-weight: 700; font-size: 14px; color: #222; }
+  .metric-name .emoji { margin-right: 6px; }
+  .metric-value { font-weight: 900; font-size: 15px; color: #ff0099; }
+  .metric-bar { height: 7px; background: rgba(0,0,0,0.06); border-radius: 100px; overflow: hidden; }
+  .metric-fill { height: 100%; background: linear-gradient(90deg, #ff0099, #00aadd); border-radius: 100px; width: 0%; transition: width 1s ease; }
+
+  /* Карточки */
+  .pro-card { background: #fff; border: 1px solid rgba(0,0,0,0.08); border-radius: 14px; padding: 16px; margin-bottom: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.03); }
+  .pro-card.top { background: linear-gradient(135deg, #fff5fa, #f0faff); border-color: rgba(255,0,153,0.4); }
+  .pro-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 6px; }
+  .pro-card-title { font-size: 16px; font-weight: 800; color: #111; }
+  .pro-card-match { background: linear-gradient(135deg, #ff0099, #7700ff); color: #fff; padding: 3px 10px; border-radius: 100px; font-size: 12px; font-weight: 800; flex-shrink: 0; white-space: nowrap; }
+  .pro-card-desc { color: #555; font-size: 13px; line-height: 1.5; }
+  .pro-card-tags { margin-top: 9px; }
+  .tag { display: inline-block; font-size: 11px; padding: 3px 9px; background: rgba(0,0,0,0.05); border-radius: 100px; color: #555; font-weight: 600; margin-right: 4px; margin-bottom: 4px; }
+  .tag.bonus { background: rgba(0,170,221,0.12); color: #006699; }
+
+  /* Шаги по фазам */
+  .phase {
+    background: #fff;
+    border: 1px solid rgba(0,0,0,0.08);
+    border-radius: 14px;
+    padding: 14px 16px 12px;
+    margin-bottom: 12px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+  }
+  .phase-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px dashed rgba(0,0,0,0.08);
+  }
+  .phase-icon {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+    flex-shrink: 0;
+    color: #fff;
+    font-weight: 900;
+  }
+  .phase-week  .phase-icon { background: linear-gradient(135deg, #00cc66, #00aadd); }
+  .phase-month .phase-icon { background: linear-gradient(135deg, #ff9900, #ff0099); }
+  .phase-quart .phase-icon { background: linear-gradient(135deg, #7700ff, #ff0099); }
+  .phase-name { font-weight: 800; font-size: 14px; color: #222; }
+  .phase-sub  { font-size: 11px; color: #888; margin-left: auto; font-weight: 600; }
+
+  .step-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 7px 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: #333;
+  }
+  .step-check {
+    width: 18px; height: 18px;
+    border-radius: 5px;
+    border: 1.5px solid rgba(0,0,0,0.2);
+    flex-shrink: 0;
+    margin-top: 2px;
+    cursor: pointer;
+    background: #fff;
+    transition: background 0.15s, border-color 0.15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    color: #fff;
+    user-select: none;
+  }
+  .step-check.checked {
+    background: linear-gradient(135deg, #00cc66, #00aadd);
+    border-color: transparent;
+  }
+  .step-text { flex: 1; }
+  .step-text strong { color: #ff0099; font-weight: 700; }
+  .step-item.done .step-text { color: #999; text-decoration: line-through; }
+
+  .restart-btn { margin-top: 24px; }
+  .disclaimer { text-align: center; font-size: 11px; color: #999; margin-top: 18px; line-height: 1.5; }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <div class="progress-wrap" id="progressWrap">
+    <div class="progress-info">
+      <span id="progressText">Вопрос 1 из 12</span>
+      <span id="progressPercent">0%</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+  </div>
+
+  <div class="screen active" id="screenStart">
+    <div class="hero-emoji">🚀</div>
+    <h1>Кем тебе стать?</h1>
+    <p class="subtitle">12 вопросов — и ты узнаешь свою профессию,<br>сильные стороны и план действий</p>
+    <div class="meta-pills">
+      <div class="pill">⏱ 3 минуты</div>
+      <div class="pill">🎯 топ-3 профессии</div>
+      <div class="pill">📋 план по неделям</div>
+    </div>
+    <button class="btn btn-primary" id="startBtn">Поехали →</button>
+    <p class="disclaimer">Дисклеймер: интерактивная профориентация не является профессиональной диагностикой или индивидуальной консультацией специалиста. Результаты предназначены для общего ознакомления и размышления. Для точных рекомендаций обратитесь к профориентологу, психологу или карьерному консультанту.</p>
+  </div>
+
+  <div class="screen" id="screenQuestion">
+    <div class="question-num" id="qNum">Вопрос 1</div>
+    <div class="question" id="qText">Загрузка...</div>
+    <div id="qOptions"></div>
+    <div class="nav-buttons">
+      <button class="btn btn-secondary btn-back" id="backBtn">←</button>
+      <button class="btn btn-primary btn-next" id="nextBtn" disabled>Дальше →</button>
+    </div>
+  </div>
+
+  <div class="screen" id="screenResult">
+    <div class="result-emoji" id="rEmoji">✨</div>
+    <div class="result-title">Твой профиль</div>
+    <div class="result-name" id="rName">—</div>
+    <p class="result-desc" id="rDesc">—</p>
+
+    <div class="section-header">📊 Твои метрики <span class="badge">из ответов</span></div>
+    <div id="rMetrics"></div>
+
+    <div class="section-header">🎯 Топ-3 профессии для тебя</div>
+    <div id="rProfessions"></div>
+
+    <div class="section-header">📚 Что прокачать</div>
+    <div id="rSkills"></div>
+
+    <div class="section-header">✅ Что делать прямо сейчас <span class="badge">по шагам</span></div>
+    <div id="rSteps"></div>
+
+    <button class="btn btn-secondary restart-btn" id="restartBtn">↺ Пройти ещё раз</button>
+    <p class="disclaimer">Жми на чекбоксы — отмечай выполненное. Сохрани скриншот!</p>
+  </div>
+
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var QUESTIONS = [
+    { q: "Чем залипаешь в свободное время?", options: [
+      { e: "🎨", t: "Рисую, монтажу, делаю контент",  s: { CR: 3 } },
+      { e: "💻", t: "Сижу в коде / разбираю гаджеты",  s: { TC: 3 } },
+      { e: "📚", t: "Читаю про науку, разгадываю штуки", s: { AN: 3 } },
+      { e: "👥", t: "Зависаю с друзьями, общаюсь",     s: { SO: 3 } },
+      { e: "💸", t: "Думаю, как поднять денег",         s: { BU: 3 } },
+      { e: "🛠", t: "Что-то чиню, собираю, готовлю",   s: { HD: 3 } }
+    ]},
+    { q: "Какой школьный предмет тебе залетает?", options: [
+      { e: "🎭", t: "ИЗО / литература / музыка",       s: { CR: 2, SO: 1 } },
+      { e: "💾", t: "Информатика",                     s: { TC: 3 } },
+      { e: "🧮", t: "Математика / физика",             s: { AN: 2, TC: 1 } },
+      { e: "🌍", t: "История / обществознание",        s: { SO: 2, BU: 1 } },
+      { e: "💼", t: "Экономика / иностранный",         s: { BU: 2, SO: 1 } },
+      { e: "🔬", t: "Биология / химия / труд",         s: { HD: 2, AN: 1 } }
+    ]},
+    { q: "Ты в групповом проекте — кто ты?", options: [
+      { e: "🎨", t: "Делаю презу красивой и подачу",   s: { CR: 2, SO: 1 } },
+      { e: "🤓", t: "Беру самую сложную часть",        s: { AN: 2, TC: 1 } },
+      { e: "👑", t: "Раздаю задачи, веду всех",        s: { BU: 3 } },
+      { e: "🤝", t: "Сглаживаю споры, мотивирую",      s: { SO: 3 } },
+      { e: "🔧", t: "Молча делаю — лишь бы работало",  s: { HD: 2, TC: 1 } },
+      { e: "🧠", t: "Придумываю идею с нуля",          s: { CR: 2, BU: 1 } }
+    ]},
+    { q: "Что тебя бесит сильнее всего?", options: [
+      { e: "📋", t: "Однообразная скучная рутина",     s: { CR: 2, BU: 1 } },
+      { e: "🤯", t: "Когда что-то не работает логично", s: { TC: 2, AN: 1 } },
+      { e: "❓", t: "Когда нет цифр / непонятно зачем", s: { AN: 3 } },
+      { e: "🙄", t: "Токсичные люди вокруг",           s: { SO: 3 } },
+      { e: "🐌", t: "Медленные процессы и тупки",      s: { BU: 2, TC: 1 } },
+      { e: "💻", t: "Когда нужно сидеть на одном месте", s: { HD: 3 } }
+    ]},
+    { q: "Какой контент смотришь чаще всего?", options: [
+      { e: "🎬", t: "Эстетика, лайфстайл, арт",        s: { CR: 3 } },
+      { e: "🖥", t: "Туториалы, гейминг",              s: { TC: 3 } },
+      { e: "🎓", t: "Научпоп, разборы",                 s: { AN: 3 } },
+      { e: "💬", t: "Влоги, подкасты, интервью",        s: { SO: 3 } },
+      { e: "📈", t: "Бизнес, успех, мотивация",         s: { BU: 3 } },
+      { e: "🍳", t: "DIY, спорт, путешествия",         s: { HD: 3 } }
+    ]},
+    { q: "Если бы можно было создать что угодно?", options: [
+      { e: "🎮", t: "Игру / фильм / клип",             s: { CR: 3 } },
+      { e: "🤖", t: "Приложение / нейросеть",          s: { TC: 3 } },
+      { e: "🔬", t: "Изобретение, которое изменит мир", s: { AN: 2, HD: 1 } },
+      { e: "🏫", t: "Сообщество / школу / движение",   s: { SO: 3 } },
+      { e: "🚀", t: "Стартап на миллиард",             s: { BU: 3 } },
+      { e: "🏠", t: "Что-то реальное руками",          s: { HD: 3 } }
+    ]},
+    { q: "С чем друзья к тебе обычно приходят?", options: [
+      { e: "🎁", t: "За идеями и оформлением",          s: { CR: 3 } },
+      { e: "🛠", t: "Починить телефон / помочь с компом", s: { TC: 3 } },
+      { e: "📐", t: "Помочь решить задачу",             s: { AN: 3 } },
+      { e: "💔", t: "Поплакаться / посоветоваться",     s: { SO: 3 } },
+      { e: "💼", t: "За планом / как организовать",     s: { BU: 3 } },
+      { e: "🍕", t: "Что-то сделать руками",            s: { HD: 3 } }
+    ]},
+    { q: "Как ты решаешь сложные задачи?", options: [
+      { e: "💡", t: "Делаю что-то нестандартное",       s: { CR: 3 } },
+      { e: "⚙", t: "Разбираю систему по шагам",         s: { TC: 2, AN: 1 } },
+      { e: "📊", t: "Анализирую данные и факты",        s: { AN: 3 } },
+      { e: "🗣", t: "Спрашиваю людей и обсуждаю",       s: { SO: 3 } },
+      { e: "⚡", t: "Беру и делаю — разберусь по ходу", s: { BU: 2, HD: 1 } },
+      { e: "🤲", t: "Пробую руками — экспериментирую",  s: { HD: 3 } }
+    ]},
+    { q: "Что для тебя успех?", options: [
+      { e: "🌟", t: "Создавать крутое и узнаваемое",    s: { CR: 3 } },
+      { e: "🧩", t: "Быть экспертом в сложном",         s: { TC: 2, AN: 1 } },
+      { e: "🔭", t: "Понять, как устроен мир",          s: { AN: 3 } },
+      { e: "❤", t: "Помогать людям и быть нужным",      s: { SO: 3 } },
+      { e: "🏆", t: "Свобода, деньги, влияние",         s: { BU: 3 } },
+      { e: "🌱", t: "Видеть результат своего труда",    s: { HD: 3 } }
+    ]},
+    { q: "Что лучше отражает твой темперамент?", options: [
+      { e: "🎨", t: "Эмоциональный, замечаю красоту",   s: { CR: 3 } },
+      { e: "🧠", t: "Логичный, люблю порядок",          s: { TC: 2, AN: 1 } },
+      { e: "🔍", t: "Внимательный к деталям",           s: { AN: 3 } },
+      { e: "☀", t: "Открытый, заряжаю людей",           s: { SO: 3 } },
+      { e: "🔥", t: "Амбициозный, хочу больше",         s: { BU: 3 } },
+      { e: "💪", t: "Энергичный, не сижу на месте",     s: { HD: 3 } }
+    ]},
+    { q: "Где видишь себя через 5 лет?", options: [
+      { e: "🎬", t: "Со своим брендом / каналом",       s: { CR: 2, BU: 1 } },
+      { e: "💻", t: "В IT-компании / IT-проекте",       s: { TC: 3 } },
+      { e: "🎓", t: "В науке / медицине",               s: { AN: 3 } },
+      { e: "🏫", t: "В работе с людьми",                s: { SO: 3 } },
+      { e: "🏢", t: "С собственным бизнесом",           s: { BU: 3 } },
+      { e: "🌍", t: "В путешествиях / в спорте",        s: { HD: 3 } }
+    ]},
+    { q: "Что тебя заряжает больше всего?", options: [
+      { e: "✨", t: "Когда сделал что-то красивое",     s: { CR: 3 } },
+      { e: "🚀", t: "Когда код / устройство заработало", s: { TC: 3 } },
+      { e: "💡", t: "Когда понял сложную тему",         s: { AN: 3 } },
+      { e: "🤗", t: "Когда помог / тебя поняли",        s: { SO: 3 } },
+      { e: "💰", t: "Когда добился цели / заработал",   s: { BU: 3 } },
+      { e: "🏔", t: "Когда физически устал, но кайфанул", s: { HD: 3 } }
+    ]}
+  ];
+
+  var METRICS = {
+    CR: { name: "Креативность",   emoji: "🎨" },
+    TC: { name: "Технологичность", emoji: "💻" },
+    AN: { name: "Аналитика",       emoji: "🧠" },
+    SO: { name: "Социальность",    emoji: "💬" },
+    BU: { name: "Лидерство",       emoji: "🚀" },
+    HD: { name: "Практичность",    emoji: "🛠" }
+  };
+
+  var PROFILES = {
+    CR: {
+      emoji: "🎨", name: "Креативный творец",
+      desc: "Ты видишь мир через образы, эстетику и смыслы. Тебе важно создавать.",
+      professions: [
+        { n: "UX/UI-дизайнер", d: "Создаёшь интерфейсы приложений и сайтов", tags: ["Figma","арт","логика"] },
+        { n: "Контент-мейкер / SMM", d: "Снимаешь, пишешь, ведёшь блог брендов", tags: ["видео","тренды"] },
+        { n: "Графический дизайнер", d: "Айдентика, постеры, иллюстрации", tags: ["арт","Photoshop"] },
+        { n: "Моушн-дизайнер", d: "Анимация, монтаж, реклама, клипы", tags: ["After Effects"] },
+        { n: "Архитектор / интерьерный дизайнер", d: "Проектируешь пространства", tags: ["3D","эстетика"] }
+      ],
+      skills: [
+        { n: "Визуальная база", d: "Композиция, цвет, типографика — основа всего" },
+        { n: "Софт", d: "Figma, Photoshop, CapCut/Premiere — выбери под направление" },
+        { n: "Насмотренность", d: "Behance, Pinterest, Dribbble — каждый день" }
+      ],
+      timeline: [
+        { phase: "Эта неделя", sub: "30 мин в день", icon: "1", items: [
+          "Скачай <strong>Figma</strong> (бесплатно, работает в браузере) и зарегистрируйся",
+          "Открой <strong>YouTube</strong> и посмотри видео «Figma за 1 час» (Полина Карпова)",
+          "Создай в <strong>Pinterest</strong> доску и сохрани туда 30 работ, которые тебе нравятся"
+        ]},
+        { phase: "Этот месяц", sub: "1-2 ч в день", icon: "2", items: [
+          "Сделай <strong>1 проект</strong>: переделай дизайн любимого приложения (TG, ВК, любой сайт)",
+          "Создай аккаунт на <strong>Behance</strong> и выложи свою первую работу",
+          "Подпишись на <strong>3 канала в TG</strong>: «Дизайн-кабак», «UX Notes», «Soviet Style»",
+          "Каждый вечер <strong>5 минут</strong> листай Dribbble — мозг сам набирает насмотренность"
+        ]},
+        { phase: "Через 3 месяца", sub: "первые деньги", icon: "3", items: [
+          "Сделай <strong>3-4 проекта</strong> для портфолио — придумай вымышленный бренд и оформи его",
+          "Возьми первый <strong>микро-заказ на Kwork</strong> за 500₽ — главное опыт работы с клиентом",
+          "Подайся на <strong>стажировку</strong> в дизайн-студию через Хабр Карьера или getmatch.ru"
+        ]}
+      ]
+    },
+    TC: {
+      emoji: "💻", name: "Технарь нового поколения",
+      desc: "Ты любишь логику, системы и решать задачи через код или железо.",
+      professions: [
+        { n: "Frontend / Backend разработчик", d: "Делаешь сайты, приложения, сервисы", tags: ["JS","Python","React"] },
+        { n: "Mobile-разработчик", d: "iOS / Android приложения", tags: ["Swift","Kotlin"] },
+        { n: "Data Scientist / ML", d: "Машинное обучение, нейросети, ИИ", tags: ["Python","AI"] },
+        { n: "Кибербезопасность", d: "Защита систем, этичный хакинг", tags: ["pentest","сети"] },
+        { n: "QA / тестировщик", d: "Ломаешь код, чтобы он работал", tags: ["автоматизация"] }
+      ],
+      skills: [
+        { n: "Один язык программирования", d: "Python для старта — самый дружелюбный" },
+        { n: "Алгоритмы и структуры данных", d: "База, без которой никуда" },
+        { n: "Английский язык", d: "Вся документация на нём" }
+      ],
+      timeline: [
+        { phase: "Эта неделя", sub: "1 ч в день", icon: "1", items: [
+          "Скачай <strong>VS Code</strong> и <strong>Python</strong> с python.org — поставь за 15 минут",
+          "Зарегистрируйся на <strong>Stepik</strong> и начни курс «Поколение Python: для начинающих» (бесплатно)",
+          "Напиши свою <strong>первую программу</strong>: print(\"Привет, мир!\") — серьёзно, начни с этого"
+        ]},
+        { phase: "Этот месяц", sub: "1-2 ч в день", icon: "2", items: [
+          "Решай <strong>1 задачу в день</strong> на Codewars (уровень 8 kyu, потом 7 kyu)",
+          "Создай <strong>аккаунт на GitHub</strong> и загрузи туда свой первый код",
+          "Вступи в <strong>чат «Python для начинающих»</strong> в TG — там подскажут с любым багом",
+          "Изучи 3 темы: <strong>списки, циклы, функции</strong> — это 80% всего программирования"
+        ]},
+        { phase: "Через 3 месяца", sub: "первый проект", icon: "3", items: [
+          "Сделай <strong>Telegram-бота</strong> на pyTelegramBotAPI — 50 строк кода и он отвечает на сообщения",
+          "Запишись на <strong>ИТ-хакатон</strong> для школьников/студентов (HackTomsk, КодРешение)",
+          "Подайся на <strong>стажировку junior</strong> через hh.ru, Хабр Карьера, getmatch.ru"
+        ]}
+      ]
+    },
+    AN: {
+      emoji: "🧠", name: "Аналитик-исследователь",
+      desc: "Ты докапываешься до сути и любишь, когда всё измеримо и доказуемо.",
+      professions: [
+        { n: "Data-аналитик", d: "Превращаешь цифры в решения", tags: ["SQL","Excel","Python"] },
+        { n: "Финансовый аналитик / экономист", d: "Анализируешь рынки и инвестиции", tags: ["финансы"] },
+        { n: "Учёный / исследователь", d: "Биология, физика, химия", tags: ["наука"] },
+        { n: "Врач / нейробиолог", d: "Исследуешь человека и помогаешь ему", tags: ["медицина"] },
+        { n: "Юрист / эксперт", d: "Работа с данными, нормами, фактами", tags: ["логика"] }
+      ],
+      skills: [
+        { n: "Excel / Google Sheets", d: "Базовый инструмент любого аналитика" },
+        { n: "Логика и критическое мышление", d: "Уметь отличать факт от мнения" },
+        { n: "Статистика", d: "Курс «Основы статистики» на Stepik — must" }
+      ],
+      timeline: [
+        { phase: "Эта неделя", sub: "30-60 мин в день", icon: "1", items: [
+          "Открой <strong>Google Sheets</strong> (нужен только Google-аккаунт) — это твой главный инструмент",
+          "Посмотри на YouTube <strong>«Excel за 1 час»</strong> от Дмитрия Кивганова — то же работает в Sheets",
+          "Подпишись на <strong>«Чартомойка»</strong> в TG — каждый день 1 крутой график"
+        ]},
+        { phase: "Этот месяц", sub: "пробуй на реальных данных", icon: "2", items: [
+          "Освой <strong>5 формул</strong>: SUMIF, VLOOKUP, IF, COUNTIF, FILTER — это уже круто",
+          "Запишись на <strong>«Основы статистики»</strong> на Stepik (Анатолий Карпов) — топ-курс рунета",
+          "Скачай <strong>1 датасет с Kaggle</strong> (например, продажи Netflix) и построй <strong>3 графика</strong>",
+          "Заведи <strong>таблицу личных финансов</strong> — анализируй свои траты как настоящий аналитик"
+        ]},
+        { phase: "Через 3 месяца", sub: "первый кейс", icon: "3", items: [
+          "Изучи <strong>SQL</strong> на «Интерактивном тренажёре по SQL» (Stepik) — 2 недели и хватит",
+          "Сделай <strong>мини-исследование</strong>: возьми тему (анализ цен в магазине), собери данные, опиши выводы",
+          "Выложи кейс в <strong>LinkedIn / TG-канал</strong> — это твоё первое портфолио"
+        ]}
+      ]
+    },
+    SO: {
+      emoji: "💬", name: "Человек среди людей",
+      desc: "Тебе важны люди, эмоции и отношения. Ты умеешь слушать и вдохновлять.",
+      professions: [
+        { n: "Психолог / коуч", d: "Помогаешь людям разбираться в себе", tags: ["эмпатия"] },
+        { n: "HR / рекрутер", d: "Подбираешь людей в команды", tags: ["общение"] },
+        { n: "Учитель / тьютор", d: "Объясняешь сложное простым языком", tags: ["обучение"] },
+        { n: "Маркетолог / бренд-менеджер", d: "Понимаешь, что нужно людям", tags: ["исследования"] },
+        { n: "Журналист / интервьюер", d: "Интервью, блог, подкаст", tags: ["сторителлинг"] }
+      ],
+      skills: [
+        { n: "Активное слушание", d: "Слышать не только слова, но и контекст" },
+        { n: "Публичные выступления", d: "Не бояться камеры и аудитории" },
+        { n: "Базовая психология", d: "Книги Канемана, любой курс на Stepik" }
+      ],
+      timeline: [
+        { phase: "Эта неделя", sub: "лёгкие первые шаги", icon: "1", items: [
+          "Заведи <strong>блокнот «1 человек в день»</strong> — записывай 1 интересную мысль о ком-то из друзей/семьи",
+          "Послушай подкаст <strong>«Подкаст Лекс»</strong> или «Кругозор» — первый эпизод любой темы",
+          "Прочитай <strong>3 первые главы</strong> книги «Думай медленно… решай быстро» Канемана"
+        ]},
+        { phase: "Этот месяц", sub: "пробуй разговаривать", icon: "2", items: [
+          "Запиши <strong>5 коротких сторис</strong> на любую тему — привыкай к камере и своему голосу",
+          "Возьми <strong>микро-интервью</strong> у 3 знакомых: «Как ты выбрал свою профессию?» — 5 вопросов, 10 минут",
+          "Пройди курс <strong>«Психология общения»</strong> на Stepik (бесплатный, 4 часа всего)",
+          "Заведи <strong>дневник эмоций</strong>: каждый вечер 1 строчка про то, что чувствовал сегодня"
+        ]},
+        { phase: "Через 3 месяца", sub: "практика в поле", icon: "3", items: [
+          "Запишись <strong>волонтёром</strong>: горячая линия фонда «Помощь рядом», «Ночлежка», «Антон тут рядом»",
+          "Выступи перед <strong>классом или группой</strong> с любой темой на 5 минут — главное преодолеть страх",
+          "Заведи <strong>TG-канал</strong> или TikTok — пиши/говори о людях, эмоциях, отношениях"
+        ]}
+      ]
+    },
+    BU: {
+      emoji: "🚀", name: "Лидер-предприниматель",
+      desc: "Ты хочешь движа, влияния и результатов. Ты мыслишь возможностями.",
+      professions: [
+        { n: "Предприниматель / стартапер", d: "Свой продукт, своя команда", tags: ["риск"] },
+        { n: "Продакт-менеджер", d: "Ведёшь продукт от идеи до пользователей", tags: ["IT"] },
+        { n: "Маркетолог / performance", d: "Привлекаешь клиентов через рекламу", tags: ["цифры"] },
+        { n: "Менеджер по продажам / B2B", d: "Зарабатываешь % с того, что приносишь", tags: ["переговоры"] },
+        { n: "Project-менеджер", d: "Доводишь команду до результата в срок", tags: ["организация"] }
+      ],
+      skills: [
+        { n: "Тайм-менеджмент", d: "Без этого сгоришь за 3 месяца" },
+        { n: "Переговоры и продажи", d: "Главный навык денег в любой сфере" },
+        { n: "Финансовая грамотность", d: "Юнит-экономика, P&L, налоги" }
+      ],
+      timeline: [
+        { phase: "Эта неделя", sub: "сразу к делу", icon: "1", items: [
+          "Заведи <strong>Google-таблицу «Деньги»</strong> — записывай каждый расход и доход (даже 50₽)",
+          "Подпишись на <strong>«vc.ru»</strong> в TG и ставь по 10 минут в день на чтение",
+          "Прочитай <strong>первую главу</strong> книги «От нуля к единице» Питера Тиля"
+        ]},
+        { phase: "Этот месяц", sub: "первая мини-сделка", icon: "2", items: [
+          "Продай <strong>что-то ненужное на Авито</strong> — пройди весь цикл: фото → объявление → переписка → встреча → деньги",
+          "Запиши на бумаге <strong>10 идей бизнеса</strong> — без оценки, любая глупость пойдёт",
+          "Найди <strong>3 предпринимателей</strong> в TG или Instagram, напиши: «расскажите, как начинали?»",
+          "Изучи курс <strong>«Тинькофф Журнал: основы финансов»</strong> — там всё бесплатно"
+        ]},
+        { phase: "Через 3 месяца", sub: "первая прибыль", icon: "3", items: [
+          "Запили <strong>микро-проект</strong> на 500₽/месяц: репетиторство, оформление сторис на заказ",
+          "Найди <strong>ментора</strong> через сервис menti.ru или просто напиши в директ предпринимателю",
+          "Подайся в <strong>акселератор для школьников</strong>: «Стартап-кампус», «Юниоры в науке»"
+        ]}
+      ]
+    },
+    HD: {
+      emoji: "🛠", name: "Практик-делатель",
+      desc: "Ты любишь видимый результат — то, что можно потрогать, попробовать, починить.",
+      professions: [
+        { n: "Шеф-повар / бариста", d: "Делаешь то, что люди едят и любят", tags: ["вкус"] },
+        { n: "Инженер / механик", d: "Создаёшь и ремонтируешь технику", tags: ["железо"] },
+        { n: "Архитектор / строитель", d: "Воплощаешь проекты в реальные здания", tags: ["проект"] },
+        { n: "Спортсмен / тренер", d: "Работаешь с телом", tags: ["спорт"] },
+        { n: "Ветеринар / эколог", d: "Работа с природой и животными", tags: ["живое"] }
+      ],
+      skills: [
+        { n: "Базовые ручные навыки", d: "Инструменты, материалы, безопасность" },
+        { n: "Анатомия / физика тела", d: "Если про спорт — без вариантов" },
+        { n: "Дисциплина", d: "Главный навык — делать каждый день" }
+      ],
+      timeline: [
+        { phase: "Эта неделя", sub: "начинай руками", icon: "1", items: [
+          "Выбери <strong>1 хобби руками</strong>: готовка / монтаж / ремонт / спорт / гончарка — что прёт",
+          "Сделай <strong>первую попытку</strong> — даже плохо. Главное закончи и сфоткай результат",
+          "Подпишись на <strong>3 YouTube-канала</strong> по этому хобби и сохрани 5 видео в плейлист"
+        ]},
+        { phase: "Этот месяц", sub: "регулярная практика", icon: "2", items: [
+          "Делай <strong>3 раза в неделю</strong> минимум по часу — это базовый минимум",
+          "Найди <strong>ближайшую секцию или кружок</strong> через 2GIS — школа, ДК, фитнес-центр",
+          "Отыщи <strong>мастера</strong> в этой сфере (через VK / Авито) и напиши: «можно посмотреть, как вы работаете?»",
+          "Веди <strong>фото-дневник</strong>: фоткай каждый результат — увидишь прогресс через месяц"
+        ]},
+        { phase: "Через 3 месяца", sub: "выходи в люди", icon: "3", items: [
+          "Запиши <strong>видео своего процесса</strong> и выложи в TikTok/Reels — это уже мини-портфолио",
+          "Изучи <strong>колледжи и СПО</strong> в твоём городе по этой профессии — путь часто короче ВУЗа",
+          "Поработай <strong>помощником у мастера</strong> хоть бесплатно — за 1 неделю узнаешь больше, чем за год теории"
+        ]}
+      ]
+    }
+  };
+
+  var currentQ = 0;
+  var answers = [];
+  var selected = null;
+
+  function $(id) { return document.getElementById(id); }
+  function escapeHtml(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+  function showScreen(id) {
+    var screens = document.querySelectorAll('.screen');
+    for (var i = 0; i < screens.length; i++) screens[i].className = 'screen';
+    $(id).className = 'screen active';
+    window.scrollTo(0, 0);
+  }
+
+  function startQuiz() {
+    currentQ = 0; answers = []; selected = null;
+    $('progressWrap').className = 'progress-wrap show';
+    showScreen('screenQuestion');
+    renderQuestion();
+  }
+
+  function renderQuestion() {
+    var q = QUESTIONS[currentQ];
+    $('qNum').textContent = 'Вопрос ' + (currentQ + 1);
+    $('qText').textContent = q.q;
+
+    var wrap = $('qOptions'); wrap.innerHTML = '';
+    for (var i = 0; i < q.options.length; i++) {
+      (function (i) {
+        var opt = q.options[i];
+        var btn = document.createElement('button');
+        btn.className = 'option' + (answers[currentQ] === i ? ' selected' : '');
+        btn.type = 'button';
+        btn.innerHTML = '<span class="emoji">' + escapeHtml(opt.e) + '</span><span class="txt">' + escapeHtml(opt.t) + '</span>';
+        btn.onclick = function () { selectOption(i, btn); };
+        wrap.appendChild(btn);
+      })(i);
+    }
+
+    selected = (answers[currentQ] != null) ? answers[currentQ] : null;
+    updateNext(); updateProgress();
+    $('backBtn').style.visibility = (currentQ === 0) ? 'hidden' : 'visible';
+  }
+
+  function selectOption(idx, el) {
+    var opts = document.querySelectorAll('.option');
+    for (var i = 0; i < opts.length; i++) opts[i].className = 'option';
+    el.className = 'option selected';
+    selected = idx;
+    updateNext();
+    setTimeout(function () { if (selected === idx) nextQuestion(); }, 280);
+  }
+
+  function updateNext() {
+    var btn = $('nextBtn');
+    btn.disabled = (selected == null);
+    btn.textContent = (currentQ === QUESTIONS.length - 1) ? 'Узнать результат →' : 'Дальше →';
+  }
+
+  function updateProgress() {
+    var p = Math.round((currentQ / QUESTIONS.length) * 100);
+    $('progressText').textContent = 'Вопрос ' + (currentQ + 1) + ' из ' + QUESTIONS.length;
+    $('progressPercent').textContent = p + '%';
+    $('progressFill').style.width = p + '%';
+  }
+
+  function nextQuestion() {
+    if (selected == null) return;
+    answers[currentQ] = selected;
+    if (currentQ < QUESTIONS.length - 1) {
+      currentQ++; selected = null; renderQuestion();
+    } else {
+      $('progressFill').style.width = '100%';
+      $('progressPercent').textContent = '100%';
+      setTimeout(showResult, 350);
+    }
+  }
+
+  function goBack() {
+    if (currentQ > 0) {
+      currentQ--;
+      selected = (answers[currentQ] != null) ? answers[currentQ] : null;
+      renderQuestion();
+    }
+  }
+
+  function calcScores() {
+    var scores = { CR:0, TC:0, AN:0, SO:0, BU:0, HD:0 };
+    for (var i = 0; i < answers.length; i++) {
+      var opt = QUESTIONS[i].options[answers[i]];
+      for (var k in opt.s) {
+        if (Object.prototype.hasOwnProperty.call(opt.s, k)) scores[k] += opt.s[k];
+      }
+    }
+    return scores;
+  }
+
+  function sortScores(scores) {
+    var arr = [];
+    for (var k in scores) {
+      if (Object.prototype.hasOwnProperty.call(scores, k)) arr.push([k, scores[k]]);
+    }
+    arr.sort(function (a, b) { return b[1] - a[1]; });
+    return arr;
+  }
+
+  function showResult() {
+    var scores = calcScores();
+    var sorted = sortScores(scores);
+    var max = sorted[0][1];
+    var topKey = sorted[0][0];
+    var secondKey = sorted[1][0];
+    var profile = PROFILES[topKey];
+
+    $('rEmoji').textContent = profile.emoji;
+    $('rName').textContent = profile.name;
+    $('rDesc').textContent = profile.desc;
+
+    var mWrap = $('rMetrics'); mWrap.innerHTML = '';
+    for (var i = 0; i < sorted.length; i++) {
+      var k = sorted[i][0], v = sorted[i][1];
+      var pct = (max > 0) ? Math.round((v / max) * 100) : 0;
+      var m = METRICS[k];
+      var div = document.createElement('div');
+      div.className = 'metric';
+      div.innerHTML =
+        '<div class="metric-head">' +
+          '<div class="metric-name"><span class="emoji">' + m.emoji + '</span>' + m.name + '</div>' +
+          '<div class="metric-value">' + pct + '%</div>' +
+        '</div>' +
+        '<div class="metric-bar"><div class="metric-fill" data-w="' + pct + '"></div></div>';
+      mWrap.appendChild(div);
+    }
+
+    var pWrap = $('rProfessions'); pWrap.innerHTML = '';
+    var main3 = profile.professions.slice(0, 3);
+    for (var j = 0; j < main3.length; j++) {
+      var matchPct = Math.round(95 - j * 7 - Math.random() * 3);
+      pWrap.appendChild(makeProCard(main3[j], matchPct, j === 0, false));
+    }
+    var blend = PROFILES[secondKey].professions[0];
+    pWrap.appendChild(makeProCard(blend, Math.round(70 + Math.random() * 8), false, true));
+
+    var sWrap = $('rSkills'); sWrap.innerHTML = '';
+    for (var s = 0; s < profile.skills.length; s++) {
+      var sk = profile.skills[s];
+      var sd = document.createElement('div');
+      sd.className = 'pro-card';
+      sd.innerHTML =
+        '<div class="pro-card-head"><div class="pro-card-title">📌 ' + escapeHtml(sk.n) + '</div></div>' +
+        '<div class="pro-card-desc">' + escapeHtml(sk.d) + '</div>';
+      sWrap.appendChild(sd);
+    }
+
+    // Шаги по фазам
+    var stWrap = $('rSteps'); stWrap.innerHTML = '';
+    var phaseClasses = ['phase-week', 'phase-month', 'phase-quart'];
+    for (var t = 0; t < profile.timeline.length; t++) {
+      var ph = profile.timeline[t];
+      var phaseDiv = document.createElement('div');
+      phaseDiv.className = 'phase ' + phaseClasses[t];
+      var itemsHtml = '';
+      for (var ii = 0; ii < ph.items.length; ii++) {
+        itemsHtml +=
+          '<div class="step-item">' +
+            '<div class="step-check" data-check="1"></div>' +
+            '<div class="step-text">' + ph.items[ii] + '</div>' +
+          '</div>';
+      }
+      phaseDiv.innerHTML =
+        '<div class="phase-head">' +
+          '<div class="phase-icon">' + ph.icon + '</div>' +
+          '<div class="phase-name">' + ph.phase + '</div>' +
+          '<div class="phase-sub">' + ph.sub + '</div>' +
+        '</div>' +
+        itemsHtml;
+      stWrap.appendChild(phaseDiv);
+    }
+
+    // Чекбоксы
+    var checks = stWrap.querySelectorAll('.step-check');
+    for (var c = 0; c < checks.length; c++) {
+      checks[c].onclick = function () {
+        var item = this.parentNode;
+        if (this.className.indexOf('checked') === -1) {
+          this.className = 'step-check checked';
+          this.innerHTML = '✓';
+          item.className = 'step-item done';
+        } else {
+          this.className = 'step-check';
+          this.innerHTML = '';
+          item.className = 'step-item';
+        }
+      };
+    }
+
+    showScreen('screenResult');
+
+    setTimeout(function () {
+      var fills = document.querySelectorAll('.metric-fill');
+      for (var i = 0; i < fills.length; i++) {
+        fills[i].style.width = fills[i].getAttribute('data-w') + '%';
+      }
+    }, 200);
+  }
+
+  function makeProCard(p, matchPct, isTop, isAlt) {
+    var div = document.createElement('div');
+    div.className = 'pro-card' + (isTop ? ' top' : '');
+    var tagsHtml = '';
+    if (p.tags) {
+      for (var i = 0; i < p.tags.length; i++) {
+        tagsHtml += '<span class="tag">' + escapeHtml(p.tags[i]) + '</span>';
+      }
+    }
+    if (isAlt) tagsHtml += '<span class="tag bonus">бонус</span>';
+    div.innerHTML =
+      '<div class="pro-card-head">' +
+        '<div class="pro-card-title">' + (isTop ? '⭐ ' : '') + escapeHtml(p.n) + '</div>' +
+        '<div class="pro-card-match">' + matchPct + '%</div>' +
+      '</div>' +
+      '<div class="pro-card-desc">' + escapeHtml(p.d) + '</div>' +
+      '<div class="pro-card-tags">' + tagsHtml + '</div>';
+    return div;
+  }
+
+  function restart() {
+    $('progressWrap').className = 'progress-wrap';
+    showScreen('screenStart');
+  }
+
+  function init() {
+    var startBtn = $('startBtn');     if (startBtn)   startBtn.onclick = startQuiz;
+    var backBtn = $('backBtn');       if (backBtn)    backBtn.onclick = goBack;
+    var nextBtn = $('nextBtn');       if (nextBtn)    nextBtn.onclick = nextQuestion;
+    var restartBtn = $('restartBtn'); if (restartBtn) restartBtn.onclick = restart;
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+
+</body>
+</html>
